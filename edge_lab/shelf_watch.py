@@ -2,7 +2,7 @@
 baseline-vs-now matching that notices when an item is taken away.
 
 Frames never leave this module's caller; only (class, box, conf) tuples are used.
-Inanimate objects only - people are not detected here.
+People are found only so the page can blur them; they are never counted as items.
 """
 from __future__ import annotations
 
@@ -40,7 +40,9 @@ class _Item:
 
 
 class ObjectDetector:
-    """Plain YOLO detection (no tracking) restricted to SHELF_CLASSES."""
+    """Plain YOLO detection (no tracking) of SHELF_CLASSES, plus people to blur."""
+
+    PERSON = 0
 
     def __init__(self, model_path="yolov8n.pt", conf=0.35, imgsz=640, device=None):
         from ultralytics import YOLO
@@ -52,15 +54,20 @@ class ObjectDetector:
             except Exception:
                 device = "cpu"
         self.device = device
-        self.kw = dict(classes=list(SHELF_CLASSES), conf=conf, imgsz=imgsz, verbose=False, device=device)
+        self.kw = dict(classes=[self.PERSON, *SHELF_CLASSES], conf=conf, imgsz=imgsz, verbose=False, device=device)
+        self.people: list[list[int]] = []  # boxes from the latest frame
 
     def detect(self, frame) -> list[Det]:
         r = self.model.predict(frame, **self.kw)[0]
-        out = []
+        out, self.people = [], []
         if r.boxes is not None:
             for b, c, k in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.cls.int().cpu().tolist(),
                                r.boxes.conf.cpu().tolist()):
-                out.append(Det(SHELF_CLASSES.get(c, str(c)), tuple(int(v) for v in b), float(k)))
+                box = [int(v) for v in b]
+                if c == self.PERSON:
+                    self.people.append(box)
+                else:
+                    out.append(Det(SHELF_CLASSES[c], tuple(box), float(k)))
         return out
 
 

@@ -27,4 +27,5 @@ streamlit-drawable-canvas==0.9.3
 pandas==2.2.3
 matplotlib==3.9.2
 requests==2.32.3
+tornado==6.5.8  # edge_lab web app (Streamlit already depends on it)
 pytest==8.3.3

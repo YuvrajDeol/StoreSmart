@@ -1,4 +1,4 @@
-.PHONY: setup test sim demo demo-start demo-stop dashboard seed reset-data coreml
+.PHONY: setup test sim demo demo-start demo-stop dashboard lab seed reset-data coreml
 
 VENV := .venv
 PY := $(VENV)/bin/python
@@ -28,6 +28,10 @@ demo-stop:
 
 dashboard:
 	$(PY) -m streamlit run storesmart/dashboard/app.py
+
+# Edge Vision Lab: people counting, video analysis, shelf watch
+lab:
+	$(PY) -m edge_lab
 
 seed:
 	$(PY) -m storesmart.stock.seed

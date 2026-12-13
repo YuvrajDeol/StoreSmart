@@ -7,8 +7,7 @@ model choice and why, and what else we could have used.
 
 ## 1. The pipeline
 
-Both features in this project — people counting and shelf watching — run on
-the same detection pipeline. Only what happens *after* detection differs.
+People counting and shelf watching run on the same detection pipeline. Only what happens *after* detection differs.
 
 ```
 camera frame                     1280x720 BGR, in memory only
@@ -33,8 +32,8 @@ scale boxes back                 640x640 coords → original frame coords
       └──► baseline match ──► item missing? ──► "TAKEN"
 ```
 
-`edge_lab/explain.py` walks through these stages interactively — that's the
-same pipeline, rendered one step at a time.
+The **How it works** section of the app walks through these stages on a picture
+you take, one step at a time.
 
 ### Stage detail
 
@@ -47,7 +46,7 @@ subtracted later when mapping boxes back.
 > Footnote worth knowing: Ultralytics' PyTorch path trims padding to a
 > multiple of 32, so a 16:9 frame actually goes in as 640×384, not 640×640.
 > A fixed-shape export (ONNX/CoreML/TFLite for an NPU) uses the full square.
-> The explainer draws the square and says so.
+> The app draws the square and says so.
 
 **Forward pass.** One pass produces a dense grid of predictions — roughly
 8400 candidate boxes for a 640×640 input, each with a box, an objectness
@@ -62,8 +61,7 @@ catch more real objects but also more false positives.
 **NMS.** One real object usually fires several neighbouring grid cells, so
 you get a cluster of overlapping boxes. NMS keeps the highest-confidence box
 and discards others overlapping it by more than an IoU threshold (0.45 here).
-Stage 5 of the explainer shows the same frame at IoU 0.95 vs 0.45 so you can
-see the duplicates collapse.
+Step 5 in the app has a slider for this threshold, with the removed duplicates dashed.
 
 **Scale back.** Divide out the letterbox scale, subtract the padding, and the
 boxes land on the original frame.
@@ -116,7 +114,7 @@ classes — person, bottle, cup, book, cell phone, banana…).
 2. **COCO already contains our classes.** `person` for counting; `bottle`,
    `cup`, `book`, `cell phone` etc. for the shelf. **Zero training required** —
    a decisive advantage on a lab timescale.
-3. **One model, two features.** Both windows run the same weights, just
+3. **One model, two features.** Both features run the same weights, just
    filtering different class IDs. Less to deploy, less to explain.
 4. **It exports cleanly.** ONNX / CoreML / TFLite are one command, which is
    what makes the jump to real NPU hardware plausible rather than hypothetical.
@@ -222,7 +220,7 @@ for real-time edge. One-stage predicts the whole grid in a single pass.
 **What actually is NMS, and why needed?** One object activates several
 neighbouring grid cells, producing duplicate overlapping boxes. NMS keeps the
 highest-scoring box and suppresses others overlapping it beyond an IoU
-threshold. Stage 5 of the explainer shows this directly.
+threshold. Step 5 in the app shows this directly.
 
 **Why the foot point rather than box centre?** The foot point is where the
 person actually stands on the floor plane. A box centre sits at torso height
@@ -230,8 +228,7 @@ and shifts with posture and camera angle, so it crosses a floor line at the
 wrong moment.
 
 **What limits your FPS?** Inference dominates (~10 ms); preprocessing,
-tracking and drawing are each ~1 ms. Running two model streams in `--mode
-both` roughly halves FPS, which the measurements show.
+tracking and drawing are each ~1 ms. Each section of the app runs one model pass per frame.
 
 **How would you improve accuracy without losing speed?** INT8 quantisation to
 buy headroom, then spend it on a larger input size (640 → 960), which helps
